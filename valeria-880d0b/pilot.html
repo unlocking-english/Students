@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Пробный кабинет · Unlocking English with Val</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f9f6f0; color: #3b2a1f; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 1rem; padding: 1.5rem; background: white; border: 1px solid #e6dcd0; border-radius: 1rem; }
+    a { color: #6f4e37; }
+  </style>
+</head>
+<body>
+  <main>
+    <p id="status" role="status">Открываю пробную версию кабинета…</p>
+    <a href="./index.html">Обычный кабинет</a>
+  </main>
+  <script>
+    const pilotStyles = `
+      .pilot-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; color: var(--muted); font-size: 13px; }
+      .pilot-header a, .pilot-link { color: var(--coffee); text-underline-offset: 3px; font-weight: 600; }
+      .pilot-main { display: grid; gap: 16px; }
+      .pilot-hero { grid-template-columns: 1fr; padding: clamp(18px, 4vw, 32px); }
+      .pilot-hero h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); }
+      .pilot-hero .script { margin-bottom: 8px; }
+      .pilot-current { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-top: 12px; }
+      .pilot-current strong { font-weight: 700; }
+      .pilot-current span { color: var(--muted); }
+      .pilot-meter { display: block; width: min(100%, 28rem); height: 8px; margin: 10px 0 12px; accent-color: var(--correct); }
+      .pilot-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+      .pilot-progress > div { min-width: 0; padding: 14px; border-radius: var(--r-md); background: #f8f3eb; }
+      .pilot-progress > div:first-child { background: #edf2e9; }
+      .pilot-progress > div:last-child { background: #f1edf5; }
+      .pilot-progress dt { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+      .pilot-progress dd { margin: 0; overflow-wrap: anywhere; }
+      .pilot-progress .pilot-status { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+      .pilot-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .pilot-nav a { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; padding: 8px; color: var(--coffee); background: var(--paper); text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid var(--line); border-radius: var(--r-md); }
+      .pilot-nav a:hover { background: var(--sand); }
+      .pilot-main :focus-visible, .pilot-header :focus-visible { outline: 2px solid var(--denim); outline-offset: 3px; }
+      .pilot-main [id] { scroll-margin-top: 16px; }
+      .pilot-main .card h2, .pilot-main .card .sub { padding-right: 0; }
+      .pilot-shelf h2 { margin-bottom: 10px; }
+      .pilot-shelf .boxes { margin-top: 12px; }
+      .pilot-fold { border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 12px; margin-top: 8px; }
+      .pilot-fold > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+      .pilot-fold[open] { padding-bottom: 12px; }
+      .pilot-questions { margin: 0 0 12px; padding-inline-start: 24px; }
+      .pilot-questions li + li { margin-top: 6px; }
+      .pilot-speaking-bank { display: inline-block; margin-top: 12px; }
+      .pilot-route { margin-top: 0; }
+      @media (max-width: 620px) {
+        .pilot-progress, .pilot-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pilot-progress > div:last-child { grid-column: 1 / -1; }
+        .pilot-main .card { padding: 16px; }
+        .pilot-main .wu { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+      }
+      @media (max-width: 370px) {
+        .pilot-progress { grid-template-columns: 1fr; }
+        .pilot-main .boxes { gap: 4px; }
+        .pilot-main .box { padding: 8px 5px; }
+      }
+    `;
+
+    function installPilot(styles) {
+      // The existing password gate replaces the document after successful decryption.
+      const observer = new MutationObserver(() => {
+        const app = document.querySelector("#app");
+        const dataNode = document.querySelector("#cabinet-data");
+        if (!app?.querySelector(".route") || !dataNode) return;
+        observer.disconnect();
+        render(app, JSON.parse(dataNode.textContent));
+      });
+      observer.observe(document, { childList: true, subtree: true });
+
+      function element(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      }
+
+      function link(text, href, className = "pilot-link") {
+        const anchor = element("a", text, className);
+        anchor.href = href;
+        return anchor;
+      }
+
+      function shelf(id, title, description) {
+        const section = element("section", "", "card pilot-shelf");
+        section.id = id;
+        section.setAttribute("aria-labelledby", id + "-title");
+        const heading = element("h2", title);
+        heading.id = id + "-title";
+        section.append(heading, element("p", description, "sub"));
+        return section;
+      }
+
+      function fold(id, label, panel) {
+        const details = element("details", "", "pilot-fold");
+        details.id = id;
+        details.append(element("summary", label));
+        if (panel) {
+          panel.hidden = false;
+          details.append(panel);
+        } else {
+          details.append(element("p", "Пока нет материалов.", "sub"));
+        }
+        return details;
+      }
+
+      function canDo(module) {
+        const value = module?.can_do?.trim() || "";
+        return /^(?:i can|i'm able to)\b/i.test(value) ? value : value ? "I can " + value : "";
+      }
+
+      function progress(data) {
+        const modules = (data.route || []).filter(Boolean);
+        const lessonsFor = module => (module.lessons || []).filter(lesson => lesson?.code || lesson?.title);
+        const current = modules.find(module => module.current)
+          || modules.find(module => lessonsFor(module).some(lesson => Number(lesson.s) === 1))
+          || modules.find(module => Number(module.status) === 0 || Number(module.status) === 1);
+        const lessons = current ? lessonsFor(current) : modules.flatMap(lessonsFor);
+        const completed = lessons.filter(lesson => Number(lesson.s) === 2).length;
+        const confirmed = modules.filter(module => Number(module.status) === 2 && canDo(module)).at(-1);
+        const grammar = (data.grammar || []).filter(topic => Number(topic?.status) === 2 && topic.name).at(-1);
+        const goal = Number(current?.status) !== 2 ? canDo(current) : "";
+        const review = (data.phrases || []).filter(phrase => [1, 2].includes(Number(phrase?.box))).length;
+
+        const section = element("section", "", "hero pilot-hero");
+        const intro = element("div");
+        const title = element("h1", "My Progress");
+        title.lang = "en";
+        intro.append(element("div", "Hi, " + (data.name_en || data.name || "there") + "!", "script"), title);
+        if (data.goal) intro.append(element("p", data.goal));
+        const track = element("div", "", "pilot-current");
+        track.append(element("strong", current?.name || "Мой маршрут"));
+        if (lessons.length) {
+          track.append(element("span", "Пройдено " + completed + " из " + lessons.length + " уроков"));
+        }
+        intro.append(track);
+        if (lessons.length) {
+          const meter = element("progress", "", "pilot-meter");
+          meter.value = completed;
+          meter.max = lessons.length;
+          meter.setAttribute("aria-label", "Пройдено уроков");
+          intro.append(meter);
+        }
+        intro.append(link("Открыть маршрут", "#learning-route"));
+
+        const cards = element("dl", "", "pilot-progress");
+        const addCard = (label, content, english = false, status = "") => {
+          const card = element("div");
+          const description = element("dd");
+          const value = typeof content === "string" ? element("span", content) : content;
+          if (english) value.lang = "en";
+          description.append(value);
+          if (status) description.append(element("span", status, "pilot-status"));
+          card.append(element("dt", label), description);
+          cards.append(card);
+        };
+        addCard("Что я уже умею", canDo(confirmed) || grammar?.name || "Пока нет отметки «могу сама».",
+          Boolean(confirmed), confirmed || grammar ? "Самостоятельно" : "");
+        addCard("Что я тренирую", goal || data.next?.title || "Цель ближайшего урока пока не указана.",
+          Boolean(goal), goal && Number(current.status) === 1 ? "С опорой" : "");
+        addCard("Что повторить", link(review ? "Фразы из коробок 1 и 2 · " + review : "Открыть повторение", "#revision-zone"));
+        section.append(intro, cards);
+        return section;
+      }
+
+      function render(app, data) {
+        const header = app.querySelector("header.top");
+        const nextLesson = app.querySelector(".grid > .focus");
+        const route = app.querySelector(".route").closest("section");
+        const history = app.querySelector(".grid > .hist");
+        const grammar = app.querySelector(".grid > .gcard");
+        const vocabularyTools = app.querySelector("#t-train")?.closest("section");
+        const boxes = vocabularyTools?.querySelector(".boxes");
+        const fromLessons = app.querySelector("#t-book");
+        const fromConversations = app.querySelector("#t-talk");
+        const trainer = app.querySelector("#t-train");
+        const warmup = app.querySelector("#t-wu");
+        const footer = app.querySelector("footer");
+
+        document.head.append(element("style", styles));
+        document.title = "My English Journey · пробная версия";
+
+        const version = element("div", "", "pilot-header");
+        version.append(element("span", "Пробная версия"), link("Обычный кабинет", "./index.html"));
+
+        const nav = element("nav", "", "pilot-nav");
+        nav.setAttribute("aria-label", "Разделы кабинета");
+        for (const [label, id] of [
+          ["My Vocabulary", "my-vocabulary"], ["Grammar", "grammar"],
+          ["Revision Zone", "revision-zone"], ["Speaking Zone", "speaking-zone"]
+        ]) {
+          const anchor = link(label, "#" + id);
+          anchor.lang = "en";
+          nav.append(anchor);
+        }
+
+        const vocabulary = shelf("my-vocabulary", "My Vocabulary", "Фразы из уроков и разговоров.");
+        if (boxes) vocabulary.append(boxes);
+        vocabulary.append(
+          fold("lesson-phrases", "Фразы из уроков", fromLessons),
+          fold("conversation-phrases", "Фразы из разговоров", fromConversations)
+        );
+
+        const grammarShelf = grammar || shelf("grammar", "Grammar", "Пока нет тем в журнале грамматики.");
+        grammarShelf.id = "grammar";
+        if (grammar) grammar.querySelector(".gh").textContent = "Grammar";
+
+        const revision = shelf("revision-zone", "Revision Zone", "Вспомни фразу вслух и проверь себя.");
+        const warmupFold = fold("warmup", "Разминка из словаря", warmup);
+        warmupFold.addEventListener("toggle", () => {
+          if (warmupFold.open && !warmup?.querySelector("#wu")?.childElementCount) {
+            warmup?.querySelector("#wu-new")?.click();
+          }
+        });
+        revision.append(fold("vocabulary-trainer", "Тренажёр по коробкам", trainer), warmupFold);
+
+        const speaking = shelf("speaking-zone", "Speaking Zone", "Small Talk · Познакомься с новым коллегой и задай один уточняющий вопрос.");
+        const prompts = element("ol", "", "pilot-questions");
+        prompts.lang = "en";
+        prompts.append(element("li", "How's your week going?"), element("li", "What do you usually do after work?"));
+        const support = element("p", "Really? How did you get into that? / What do you like about it?", "sub");
+        support.lang = "en";
+        speaking.append(prompts, fold("speaking-support", "Показать примеры уточняющих вопросов", support),
+          link("Открыть фразы из разговоров", "#conversation-phrases", "pilot-link pilot-speaking-bank"));
+
+        route.id = "learning-route";
+        const routeArea = element("div", "", "grid pilot-route");
+        for (const card of [nextLesson, route, history].filter(Boolean)) {
+          card.classList.add("span");
+          routeArea.append(card);
+        }
+
+        const main = element("main", "", "pilot-main");
+        main.append(progress(data), nav, vocabulary, grammarShelf, revision, speaking, routeArea);
+        app.replaceChildren(...[header, version, main, footer].filter(Boolean));
+
+        for (const anchor of main.querySelectorAll('a[href^="#"]')) {
+          if (!anchor.classList.contains("pilot-link")) continue;
+          anchor.addEventListener("click", () => {
+            const target = document.getElementById(anchor.hash.slice(1));
+            if (target instanceof HTMLDetailsElement) target.open = true;
+          });
+        }
+        const target = document.getElementById(location.hash.slice(1));
+        if (target) {
+          if (target instanceof HTMLDetailsElement) target.open = true;
+          target.scrollIntoView();
+        }
+      }
+    }
+
+    async function loadCurrentCabinet() {
+      const response = await fetch("./index.html", { cache: "no-cache", mode: "same-origin", redirect: "error" });
+      if (!response.ok) throw new Error("Cabinet unavailable");
+      const gate = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (!gate.querySelector("form#f input#pw[type=password]") || !gate.querySelector("body script")) {
+        throw new Error("Cabinet gate has changed");
+      }
+      const bootstrap = gate.createElement("script");
+      bootstrap.textContent = "(" + installPilot.toString() + ")(" + JSON.stringify(pilotStyles) + ");";
+      gate.body.prepend(bootstrap);
+      const page = "<!doctype html>\n" + gate.documentElement.outerHTML;
+      document.open();
+      document.write(page);
+      document.close();
+    }
+
+    loadCurrentCabinet().catch(() => {
+      const status = document.getElementById("status");
+      if (status) status.textContent = "Пробную версию сейчас не удалось открыть. Обычный кабинет доступен по ссылке ниже.";
+    });
+  </script>
+</body>
+</html>
